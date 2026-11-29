@@ -10,8 +10,9 @@ const es = {
     ogAlt: 'Escritorio en 3D de Orlando Galvan Vargas, ingeniero de software',
     jobTitle: 'Ingeniero de software',
     notFoundTitle: 'Página no encontrada',
+    notFoundHeading: 'Fuera del área de trabajo',
     notFoundBody: 'La página que buscas no existe o cambió de lugar.',
-    notFoundCta: 'Volver al inicio',
+    notFoundCta: 'Volver al escritorio',
   },
   nav: {
     label: 'Navegación principal',
@@ -77,8 +78,9 @@ const en: Dictionary = {
     ogAlt: '3D desk of Orlando Galvan Vargas, software engineer',
     jobTitle: 'Software engineer',
     notFoundTitle: 'Page not found',
+    notFoundHeading: 'Outside the workspace',
     notFoundBody: "The page you're looking for doesn't exist or has moved.",
-    notFoundCta: 'Back to home',
+    notFoundCta: 'Back to the desk',
   },
   nav: {
     label: 'Main navigation',
