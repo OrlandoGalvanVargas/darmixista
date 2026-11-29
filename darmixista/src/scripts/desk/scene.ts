@@ -9,6 +9,8 @@ import { createPowerSound } from './power';
 import { createBoard, type BoardTool } from './board';
 import { createLaptopPhoto } from './laptop';
 import { createProjects } from './projects';
+import { createAbout } from './about';
+import { SITE } from '../../config/site';
 import { ledScreen, miniScreen, type ScreenText } from './screens';
 
 export type ShotKey = 'home' | 'projects' | 'about' | 'contact' | 'board';
@@ -212,12 +214,24 @@ export async function createDesk(o: DeskOptions): Promise<DeskHandle> {
     maxAniso,
     onChange: (i) => o.onProject?.(i),
   });
-  mats.miniscreen = new THREE.MeshBasicMaterial({ map: mini.texture, color: new THREE.Color(0.95, 0.95, 0.95) });
+  const miniMat = new THREE.MeshBasicMaterial({ map: mini.texture, color: new THREE.Color(0.95, 0.95, 0.95) });
+  mats.miniscreen = miniMat;
+  const lang = document.documentElement.lang.startsWith('en') ? 'en' : 'es';
+  const about = createAbout({
+    base: o.base,
+    lang,
+    large: Math.min(window.innerWidth, window.innerHeight) < 600 || window.matchMedia('(pointer: coarse)').matches,
+    maxAniso,
+    cv: SITE.cv[lang],
+    warm: (t) => renderer.initTexture(t),
+  });
+  about.patch(miniMat);
   mats.lampled = new THREE.MeshBasicMaterial({ map: led.texture });
   let pageMesh: THREE.Mesh | null = null;
   let boardMesh: THREE.Mesh | null = null;
   let lmpMesh: THREE.Mesh | null = null;
   let lapMesh: THREE.Mesh | null = null;
+  let miniMesh: THREE.Mesh | null = null;
   const pickables: THREE.Object3D[] = [];
   gltf.scene.traverse((n) => {
     const m = n as THREE.Mesh;
@@ -234,6 +248,7 @@ export async function createDesk(o: DeskOptions): Promise<DeskHandle> {
   scene.add(gltf.scene);
   scene.updateMatrixWorld(true);
   gltf.scene.traverse((n) => {
+    if ((n as THREE.Mesh).isMesh && n.name.startsWith('miniscreen')) miniMesh = n as THREE.Mesh;
     if ((n as THREE.Mesh).isMesh && n.name.startsWith('lapscreen')) {
       lapMesh = n as THREE.Mesh;
       lapPhoto.attach(lapMesh);
@@ -826,6 +841,13 @@ export async function createDesk(o: DeskOptions): Promise<DeskHandle> {
     ray.setFromCamera(ndc, camera);
     return ray.intersectObject(lapMesh, false)[0]?.uv ?? null;
   };
+  const miniUV = (cx: number, cy: number) => {
+    if (!miniMesh || current !== 'about' || moving) return null;
+    const rect = renderer.domElement.getBoundingClientRect();
+    ndc.set(((cx - rect.left) / rect.width) * 2 - 1, -((cy - rect.top) / rect.height) * 2 + 1);
+    ray.setFromCamera(ndc, camera);
+    return ray.intersectObject(miniMesh, false)[0]?.uv ?? null;
+  };
   const powerPt = b2t([0.03, 0.2094, 0.7982]);
   const powerEdge = b2t([0.0342, 0.2094, 0.7982]);
   const pv = new THREE.Vector3();
@@ -862,6 +884,8 @@ export async function createDesk(o: DeskOptions): Promise<DeskHandle> {
     }
     const su = screenUV(e.clientX, e.clientY);
     if (su && proj.click(su.x, su.y)) return;
+    const au = miniUV(e.clientX, e.clientY);
+    if (au && about.click(au.x, au.y)) return;
     if (!moving && fanButtonAt(e.clientX, e.clientY)) {
       fan!.toggle();
       return;
@@ -896,7 +920,8 @@ export async function createDesk(o: DeskOptions): Promise<DeskHandle> {
       return;
     }
     const su = screenUV(e.clientX, e.clientY);
-    const onScreen = proj.point(su ? su.x : null, su ? su.y : 0) || powerAt(e.clientX, e.clientY);
+    const au = miniUV(e.clientX, e.clientY);
+    const onScreen = proj.point(su ? su.x : null, su ? su.y : 0) || powerAt(e.clientX, e.clientY) || (!!au && about.hover(au.x, au.y));
     renderer.domElement.style.cursor = onScreen || linkAt(e.clientX, e.clientY) || (!moving && (fanButtonAt(e.clientX, e.clientY) || boardAt(e.clientX, e.clientY))) ? 'pointer' : '';
   });
 
@@ -981,11 +1006,12 @@ export async function createDesk(o: DeskOptions): Promise<DeskHandle> {
     if (fan && fan.update(dt, camera)) changed = true;
     if (lapPhoto.update(camera)) changed = true;
     if (proj.update()) changed = true;
+    if (about.update()) changed = true;
     if (!moving && keepInside()) changed = true;
     const s = Math.floor(Date.now() / 1000);
     if (s !== lastSecond && !moving && !orbiting) {
       lastSecond = s;
-      mini.draw();
+      if (!about.shown()) mini.draw();
       if (s % 30 === 0) led.draw();
       dirty = true;
     }
@@ -1058,6 +1084,8 @@ export async function createDesk(o: DeskOptions): Promise<DeskHandle> {
     if (!instant) whoosh(key === 'home' ? 'out' : 'in', TRAVEL);
     if (key === 'projects') proj.enter();
     else if (current === 'projects') proj.leave();
+    if (key === 'about') about.enter();
+    else if (current === 'about') about.leave();
     current = key;
     o.onShot(key);
     if (instant) {
@@ -1184,6 +1212,7 @@ export async function createDesk(o: DeskOptions): Promise<DeskHandle> {
     else window.setTimeout(fn, 1500);
   };
   window.setTimeout(() => idle(() => proj.preload()), 2600);
+  window.setTimeout(() => idle(() => about.preload()), 3400);
   const projectsApi = {
     count: proj.count,
     index: proj.index,
