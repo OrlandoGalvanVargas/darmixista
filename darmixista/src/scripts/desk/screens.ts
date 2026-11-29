@@ -7,20 +7,20 @@ export interface ScreenText {
   locale: string;
 }
 
-const SANS = '"Geist Variable", "Geist", system-ui, sans-serif';
+export const SANS = '"Geist Variable", "Geist", system-ui, sans-serif';
 const MONO = '"Geist Mono Variable", "Geist Mono", ui-monospace, monospace';
 const D_PATH = 'M10 6H30A26 26 0 0 1 30 58H10ZM22 17.5H30A14.5 14.5 0 0 1 30 46.5H22Z';
 const X_PATH = 'M41.75 39L58.25 61M58.25 39L41.75 61';
 const ZONE = 'America/Mexico_City';
 
-function canvas(w: number, h: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
+export function canvas(w: number, h: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
   return [c, c.getContext('2d')!];
 }
 
-function texture(c: HTMLCanvasElement, max: number) {
+export function texture(c: HTMLCanvasElement, max: number) {
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.flipY = false;
@@ -28,6 +28,81 @@ function texture(c: HTMLCanvasElement, max: number) {
   t.generateMipmaps = true;
   t.minFilter = THREE.LinearMipmapLinearFilter;
   return t;
+}
+
+function tabIcon(ctx: CanvasRenderingContext2D, kind: number, x: number, y: number) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.strokeStyle = ctx.fillStyle as string;
+  ctx.lineWidth = 2.4;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  if (kind === 0) {
+    ctx.moveTo(-10, 0);
+    ctx.lineTo(0, -9);
+    ctx.lineTo(10, 0);
+    ctx.moveTo(-7, -2);
+    ctx.lineTo(-7, 9);
+    ctx.lineTo(7, 9);
+    ctx.lineTo(7, -2);
+  } else if (kind === 1) {
+    for (const yy of [-6, 0, 6]) {
+      ctx.moveTo(-9, yy);
+      ctx.lineTo(9, yy);
+    }
+  } else if (kind === 2) {
+    ctx.moveTo(4.5, -4.5);
+    ctx.arc(0, -4.5, 4.5, 0, Math.PI * 2);
+    ctx.moveTo(-9, 10);
+    ctx.bezierCurveTo(-9, 1, 9, 1, 9, 10);
+  } else if (kind === 3) {
+    ctx.moveTo(0, -9);
+    ctx.lineTo(10, -4);
+    ctx.lineTo(0, 1);
+    ctx.lineTo(-10, -4);
+    ctx.closePath();
+    ctx.moveTo(-10, 1);
+    ctx.lineTo(0, 6);
+    ctx.lineTo(10, 1);
+    ctx.moveTo(-10, 5.5);
+    ctx.lineTo(0, 10.5);
+    ctx.lineTo(10, 5.5);
+  } else {
+    ctx.moveTo(-7, 5);
+    ctx.lineTo(-7, -1);
+    ctx.arc(0, -1, 7, Math.PI, 0);
+    ctx.lineTo(7, 5);
+    ctx.lineTo(-9, 5);
+    ctx.lineTo(9, 5);
+    ctx.moveTo(-2, 9);
+    ctx.lineTo(2, 9);
+  }
+  ctx.stroke();
+  ctx.restore();
+}
+
+export function drawTabs(ctx: CanvasRenderingContext2D, tabs: string[], active: number) {
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = 'rgba(40,110,160,.62)';
+  ctx.fillRect(24, 662, 1232, 76);
+  const cw = 1232 / tabs.length;
+  tabs.forEach((label, i) => {
+    const cx = 24 + cw * i;
+    if (i === active) {
+      ctx.fillStyle = 'rgba(120,190,235,.26)';
+      ctx.fillRect(cx + 14, 662, cw - 28, 76);
+      ctx.fillStyle = '#7cc9f2';
+      ctx.fillRect(cx + 14, 662, cw - 28, 4);
+    }
+    ctx.font = `600 28px ${SANS}`;
+    ctx.fillStyle = i === active ? '#ffffff' : '#bfe6f8';
+    const lw = ctx.measureText(label).width;
+    const x = cx + cw / 2 - (lw + 32) / 2;
+    tabIcon(ctx, i, x + 10, 699);
+    ctx.fillText(label, x + 32, 709);
+  });
 }
 
 export function laptopScreen(max: number): THREE.CanvasTexture {
@@ -185,56 +260,6 @@ export function miniScreen(text: ScreenText, max: number) {
       .split(' ')
       .map((w, i) => (i > 0 && (w === 'de' || w === 'del') ? w : w.charAt(0).toLocaleUpperCase(text.locale) + w.slice(1)))
       .join(' ');
-  const icon = (kind: number, x: number, y: number) => {
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.strokeStyle = ctx.fillStyle as string;
-    ctx.lineWidth = 2.4;
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    ctx.beginPath();
-    if (kind === 0) {
-      ctx.moveTo(-10, 0);
-      ctx.lineTo(0, -9);
-      ctx.lineTo(10, 0);
-      ctx.moveTo(-7, -2);
-      ctx.lineTo(-7, 9);
-      ctx.lineTo(7, 9);
-      ctx.lineTo(7, -2);
-    } else if (kind === 1) {
-      for (const yy of [-6, 0, 6]) {
-        ctx.moveTo(-9, yy);
-        ctx.lineTo(9, yy);
-      }
-    } else if (kind === 2) {
-      ctx.moveTo(4.5, -4.5);
-      ctx.arc(0, -4.5, 4.5, 0, Math.PI * 2);
-      ctx.moveTo(-9, 10);
-      ctx.bezierCurveTo(-9, 1, 9, 1, 9, 10);
-    } else if (kind === 3) {
-      ctx.moveTo(-9, -4);
-      ctx.lineTo(7, -4);
-      ctx.moveTo(3, -8);
-      ctx.lineTo(7, -4);
-      ctx.lineTo(3, 0);
-      ctx.moveTo(9, 4);
-      ctx.lineTo(-7, 4);
-      ctx.moveTo(-3, 0);
-      ctx.lineTo(-7, 4);
-      ctx.lineTo(-3, 8);
-    } else {
-      ctx.moveTo(-7, 5);
-      ctx.lineTo(-7, -1);
-      ctx.arc(0, -1, 7, Math.PI, 0);
-      ctx.lineTo(7, 5);
-      ctx.lineTo(-9, 5);
-      ctx.lineTo(9, 5);
-      ctx.moveTo(-2, 9);
-      ctx.lineTo(2, 9);
-    }
-    ctx.stroke();
-    ctx.restore();
-  };
   const draw = () => {
     const now = new Date();
     const bg = ctx.createRadialGradient(W / 2, H * 0.36, 30, W / 2, H * 0.42, W * 0.6);
@@ -311,24 +336,7 @@ export function miniScreen(text: ScreenText, max: number) {
     ctx.fillText(text.status, 80, 646);
     const sw = ctx.measureText(text.status).width;
     ctx.fillText(`✓ ${text.synced}`, 80 + sw + 30, 646);
-    ctx.fillStyle = 'rgba(40,110,160,.62)';
-    ctx.fillRect(24, 662, W - 48, 76);
-    const cw = (W - 48) / text.tabs.length;
-    text.tabs.forEach((label, i) => {
-      const cx = 24 + cw * i;
-      if (i === 0) {
-        ctx.fillStyle = 'rgba(120,190,235,.26)';
-        ctx.fillRect(cx + 14, 662, cw - 28, 76);
-        ctx.fillStyle = '#7cc9f2';
-        ctx.fillRect(cx + 14, 662, cw - 28, 4);
-      }
-      ctx.font = `600 28px ${SANS}`;
-      ctx.fillStyle = i === 0 ? '#ffffff' : '#bfe6f8';
-      const lw = ctx.measureText(label).width;
-      const x = cx + cw / 2 - (lw + 32) / 2;
-      icon(i, x + 10, 699);
-      ctx.fillText(label, x + 32, 709);
-    });
+    drawTabs(ctx, text.tabs, 0);
     tex.needsUpdate = true;
   };
   draw();

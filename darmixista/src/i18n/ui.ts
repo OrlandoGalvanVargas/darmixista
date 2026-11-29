@@ -6,8 +6,8 @@ const es = {
   meta: {
     title: 'Orlando Galvan Vargas — Ingeniero de software | Darmixista',
     description:
-      'Portafolio de Orlando Galvan Vargas, ingeniero de software en México. Darmixista es el sello con el que firmo las aplicaciones web y Android que construyo.',
-    ogAlt: 'Orlando Galvan Vargas, ingeniero de software — Darmixista',
+      'Portafolio de Orlando Galvan Vargas, ingeniero de software en México: un recorrido interactivo en 3D por su escritorio con sus proyectos web y Android.',
+    ogAlt: 'Escritorio en 3D de Orlando Galvan Vargas, ingeniero de software',
     jobTitle: 'Ingeniero de software',
     notFoundTitle: 'Página no encontrada',
     notFoundBody: 'La página que buscas no existe o cambió de lugar.',
@@ -49,6 +49,8 @@ const es = {
   desk: {
     name: 'Orlando Galvan',
     loading: 'Preparando el escritorio',
+    enter: 'Entrar',
+    enterLead: 'Un recorrido interactivo por mi lugar de trabajo',
     sections: 'Secciones',
     home: 'Inicio',
     zoomIn: 'Acercar',
@@ -59,7 +61,7 @@ const es = {
     screen: {
       status: 'Conectado',
       synced: 'Hora sincronizada',
-      tabs: ['Inicio', 'Tareas', 'Sobre mí', 'GitHub', 'Laptop'],
+      tabs: ['Inicio', 'Tareas', 'Sobre mí', 'Stack', 'Laptop'],
       locale: 'es-MX',
     },
     hash: { projects: 'proyectos', about: 'sobre-mi', contact: 'contacto', board: 'pizarron' },
@@ -168,8 +170,8 @@ const en: Dictionary = {
   meta: {
     title: 'Orlando Galvan Vargas — Software engineer | Darmixista',
     description:
-      'Portfolio of Orlando Galvan Vargas, a software engineer in Mexico. Darmixista is the name I sign the web and Android apps I build with.',
-    ogAlt: 'Orlando Galvan Vargas, software engineer — Darmixista',
+      'Portfolio of Orlando Galvan Vargas, a software engineer in Mexico: an interactive 3D walk through his desk and his web and Android projects.',
+    ogAlt: '3D desk of Orlando Galvan Vargas, software engineer',
     jobTitle: 'Software engineer',
     notFoundTitle: 'Page not found',
     notFoundBody: "The page you're looking for doesn't exist or has moved.",
@@ -211,6 +213,8 @@ const en: Dictionary = {
   desk: {
     name: 'Orlando Galvan',
     loading: 'Setting up the desk',
+    enter: 'Enter',
+    enterLead: 'An interactive walk through my workspace',
     sections: 'Sections',
     home: 'Home',
     zoomIn: 'Zoom in',
@@ -221,7 +225,7 @@ const en: Dictionary = {
     screen: {
       status: 'Connected',
       synced: 'Time synced',
-      tabs: ['Home', 'Tasks', 'About me', 'GitHub', 'Laptop'],
+      tabs: ['Home', 'Tasks', 'About me', 'Stack', 'Laptop'],
       locale: 'en-US',
     },
     hash: { projects: 'projects', about: 'about', contact: 'contact', board: 'whiteboard' },

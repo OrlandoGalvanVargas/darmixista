@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { gsap } from 'gsap';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { deskFiles, SIZE } from './assets';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { createFan } from './fan';
@@ -43,11 +44,15 @@ export interface DeskOptions {
   onBoard?: (s: { pan: boolean; left: number; width: number }) => void;
   onProject?: (i: number) => void;
   reserve?: () => { top: number; bottom: number };
+  files?: Map<string, Promise<Blob>>;
+  texSize?: number;
 }
 
 export interface DeskHandle {
   go: (key: ShotKey, instant?: boolean) => void;
   intro: () => void;
+  stage: () => void;
+  enter: () => Promise<void>;
   zoom: (dir: 1 | -1) => void;
   reset: () => void;
   current: () => ShotKey;
@@ -140,21 +145,28 @@ export async function createDesk(o: DeskOptions): Promise<DeskHandle> {
 
   const manager = new THREE.LoadingManager();
   const parts = new Map<string, number>();
+  const weights = new Map<string, number>();
   const report = () => {
     let sum = 0;
-    parts.forEach((v) => (sum += v));
-    o.onProgress(sum / 11);
+    let total = 0;
+    weights.forEach((w, k) => {
+      total += w;
+      sum += w * (parts.get(k) ?? 0);
+    });
+    if (total) o.onProgress(sum / total);
   };
+  const weigh = (key: string) => weights.set(key, SIZE[key] ?? 150);
   const track = (key: string) => (e: ProgressEvent) => {
-    if (e.lengthComputable) parts.set(key, e.loaded / e.total);
+    if (e.lengthComputable && e.total) parts.set(key, e.loaded / e.total);
     report();
   };
   const texLoader = new THREE.TextureLoader(manager);
-  const loadTex = (name: string) =>
+  const fromNet = (name: string, url: string, done?: () => void) =>
     new Promise<THREE.Texture>((resolve, reject) => {
       texLoader.load(
-        `${o.base}${name}`,
+        url,
         (t) => {
+          done?.();
           t.colorSpace = THREE.SRGBColorSpace;
           t.flipY = false;
           t.anisotropy = maxAniso;
@@ -163,30 +175,48 @@ export async function createDesk(o: DeskOptions): Promise<DeskHandle> {
           resolve(t);
         },
         undefined,
-        reject,
+        (e) => {
+          done?.();
+          reject(e);
+        },
       );
     });
+  const loadTex = (name: string) => {
+    weigh(name);
+    const pre = o.files?.get(name);
+    if (!pre) return fromNet(name, `${o.base}${name}`);
+    return pre.then(
+      (blob) => {
+        const url = URL.createObjectURL(blob);
+        return fromNet(name, url, () => URL.revokeObjectURL(url)).catch(() => fromNet(name, `${o.base}${name}`));
+      },
+      () => fromNet(name, `${o.base}${name}`),
+    );
+  };
+  weigh('desk.glb');
+  weigh('hero.glb');
   const gltfLoader = new GLTFLoader(manager);
   gltfLoader.setMeshoptDecoder(MeshoptDecoder);
-  const [data, gltf, heroGltf, room, furn, props, zoclo, heroTex, kbdTex, lptTex, lmpTex, nbpTex, wbdTex, crtTex, stkTex] = await Promise.all([
-    fetch(`${o.base}scene.json`).then((r) => r.json() as Promise<SceneData>),
-    new Promise<{ scene: THREE.Group }>((resolve, reject) => gltfLoader.load(`${o.base}desk.glb`, (g) => resolve(g), track('glb'), reject)),
-    new Promise<{ scene: THREE.Group }>((resolve, reject) => gltfLoader.load(`${o.base}hero.glb`, (g) => resolve(g), track('hero'), reject)),
-    loadTex('room.webp'),
-    loadTex('furn.webp'),
-    loadTex(Math.min(screen.width, screen.height) < 700 || maxTex < 4096 ? 'props-m.webp' : 'props.webp'),
-    loadTex('base.webp'),
-    loadTex('hero.webp'),
-    loadTex(Math.min(screen.width, screen.height) < 700 || maxTex < 4096 ? 'kbd-m.webp' : 'kbd.webp'),
-    loadTex(Math.min(screen.width, screen.height) < 700 || maxTex < 4096 ? 'lpt-m.webp' : 'lpt.webp'),
-    loadTex(Math.min(screen.width, screen.height) < 700 || maxTex < 4096 ? 'lmp-m.webp' : 'lmp.webp'),
-    loadTex(`nbp${document.documentElement.lang.startsWith('en') ? '-en' : ''}${Math.min(screen.width, screen.height) < 700 ? '-m' : ''}.webp`),
-    loadTex(Math.min(screen.width, screen.height) < 700 ? 'wbd-m.webp' : 'wbd.webp'),
-    loadTex(Math.min(screen.width, screen.height) < 700 || maxTex < 4096 ? 'crt-m.webp' : 'crt.webp'),
-    loadTex(Math.min(screen.width, screen.height) < 700 ? 'stk-m.webp' : 'stk.webp'),
-  ]);
-  parts.set('glb', 1);
-  parts.set('hero', 1);
+  const list = deskFiles(o.texSize ?? maxTex);
+  const loadGlb = (name: string) => {
+    const net = () =>
+      new Promise<{ scene: THREE.Group }>((resolve, reject) => gltfLoader.load(`${o.base}${name}`, (g) => resolve(g), track(name), reject));
+    const pre = o.files?.get(name);
+    if (!pre) return net();
+    return pre
+      .then((blob) => blob.arrayBuffer())
+      .then((buf) => new Promise<{ scene: THREE.Group }>((resolve, reject) => gltfLoader.parse(buf, o.base, (g) => resolve(g), reject)))
+      .catch(() => net());
+  };
+  const loadData = () => {
+    const pre = o.files?.get(list.data);
+    const net = () => fetch(`${o.base}${list.data}`).then((r) => r.json() as Promise<SceneData>);
+    return pre ? pre.then((b) => b.text()).then((t) => JSON.parse(t) as SceneData).catch(net) : net();
+  };
+  const [data, gltf, heroGltf, ...texs] = await Promise.all([loadData(), loadGlb(list.desk), loadGlb(list.hero), ...list.textures.map(loadTex)]);
+  const [room, furn, props, zoclo, heroTex, kbdTex, lptTex, lmpTex, nbpTex, wbdTex, crtTex, stkTex] = texs as THREE.Texture[];
+  parts.set('desk.glb', 1);
+  parts.set('hero.glb', 1);
   report();
 
   const mats: Record<string, THREE.Material> = {
@@ -223,6 +253,7 @@ export async function createDesk(o: DeskOptions): Promise<DeskHandle> {
     large: Math.min(window.innerWidth, window.innerHeight) < 600 || window.matchMedia('(pointer: coarse)').matches,
     maxAniso,
     cv: SITE.cv[lang],
+    tabs: o.screen.tabs,
     warm: (t) => renderer.initTexture(t),
   });
   about.patch(miniMat);
@@ -916,13 +947,15 @@ export async function createDesk(o: DeskOptions): Promise<DeskHandle> {
     }
     if (e.pointerType !== 'mouse' || e.buttons) return;
     if (current === 'board') {
+      o.host.classList.remove('is-link');
       renderer.domElement.style.cursor = moving ? '' : mode === 'move' ? 'grab' : boardUV(e.clientX, e.clientY) ? board.cursor() : '';
       return;
     }
     const su = screenUV(e.clientX, e.clientY);
     const au = miniUV(e.clientX, e.clientY);
     const onScreen = proj.point(su ? su.x : null, su ? su.y : 0) || powerAt(e.clientX, e.clientY) || (!!au && about.hover(au.x, au.y));
-    renderer.domElement.style.cursor = onScreen || linkAt(e.clientX, e.clientY) || (!moving && (fanButtonAt(e.clientX, e.clientY) || boardAt(e.clientX, e.clientY))) ? 'pointer' : '';
+    renderer.domElement.style.cursor = '';
+    o.host.classList.toggle('is-link', !!(onScreen || linkAt(e.clientX, e.clientY) || (!moving && (fanButtonAt(e.clientX, e.clientY) || boardAt(e.clientX, e.clientY)))));
   });
 
   let lastSecond = -1;
@@ -997,7 +1030,9 @@ export async function createDesk(o: DeskOptions): Promise<DeskHandle> {
   });
 
   let lastT = performance.now();
+  let held = true;
   renderer.setAnimationLoop(() => {
+    if (held && !dirty) return;
     const now = performance.now();
     const dt = Math.min(0.05, (now - lastT) / 1000);
     lastT = now;
@@ -1102,7 +1137,9 @@ export async function createDesk(o: DeskOptions): Promise<DeskHandle> {
     fly(shots[key], TRAVEL);
   };
 
-  const intro = () => {
+  let staged = false;
+  const stage = () => {
+    staged = true;
     const s = shots[current];
     const sp = spherical(s.position, s.target);
     sp.phi = Math.max(0.3, sp.phi - 0.14);
@@ -1114,7 +1151,19 @@ export async function createDesk(o: DeskOptions): Promise<DeskHandle> {
     camera.lookAt(s.target);
     setOffset(s.offsetY);
     dirty = true;
-    fly(s, reduce ? 0.01 : 2.4);
+  };
+  const intro = () => {
+    if (!staged) stage();
+    staged = false;
+    fly(shots[current], reduce ? 0.01 : 2.4);
+  };
+  const enter = async () => {
+    held = false;
+    lastT = performance.now();
+    const ctx = fan?.audio() ?? null;
+    if (ctx && ctx.state !== 'running') await Promise.race([ctx.resume().catch(() => {}), new Promise((r) => window.setTimeout(r, 250))]);
+    if (!reduce) whoosh('in', 2.4);
+    intro();
   };
 
   const homeZoom = (dir: 1 | -1) => {
@@ -1220,5 +1269,5 @@ export async function createDesk(o: DeskOptions): Promise<DeskHandle> {
     step: proj.step,
     progress: proj.progress,
   };
-  return { go, intro, zoom, reset, current: () => current, busy: () => moving, board: boardApi, projects: projectsApi };
+  return { go, intro, stage, enter, zoom, reset, current: () => current, busy: () => moving, board: boardApi, projects: projectsApi };
 }

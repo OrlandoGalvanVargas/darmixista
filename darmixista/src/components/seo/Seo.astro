@@ -36,7 +36,7 @@ const pageTitle = title ?? t.title;
 const pageDescription = description ?? t.description;
 const canonical = getAbsoluteLocaleUrl(lang, path);
 const home = getAbsoluteLocaleUrl('es', '');
-const ogImage = new URL(image ?? `/og/og-${lang}.png`, Astro.site).href;
+const ogImage = new URL(image ?? `/og/og-${lang}.jpg`, Astro.site).href;
 const ogAlt = imageAlt ?? t.ogAlt;
 const fullName = `${SITE.person.firstName} ${SITE.person.lastName}`;
 
@@ -49,7 +49,7 @@ const portfolioJsonLd = {
       name: fullName,
       alternateName: [SITE.brand, 'Darmix'],
       url: home,
-      image: new URL('/og/og-es.png', Astro.site).href,
+      image: new URL('/og/og-es.jpg', Astro.site).href,
       jobTitle: t.jobTitle,
       nationality: { '@type': 'Country', name: 'México' },
       address: { '@type': 'PostalAddress', addressCountry: 'MX' },
@@ -122,6 +122,7 @@ const jsonLd = customJsonLd ?? portfolioJsonLd;
 <meta property="og:locale" content={ogLocale[lang]} />
 {locales.filter((c) => c !== lang).map((c) => <meta property="og:locale:alternate" content={ogLocale[c]} />)}
 <meta property="og:image" content={ogImage} />
+<meta property="og:image:type" content={ogImage.endsWith(".jpg") ? "image/jpeg" : "image/png"} />
 <meta property="og:image:width" content="1200" />
 <meta property="og:image:height" content="630" />
 <meta property="og:image:alt" content={ogAlt} />

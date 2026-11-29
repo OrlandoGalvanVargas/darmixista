@@ -1,6 +1,7 @@
 import { heroName } from './hero';
 import { LANG_STORAGE_KEY } from '../../lib/lang-redirect';
 import type { ScreenText } from './screens';
+import { deskFiles, fetchAll } from './assets';
 import type { DeskHandle, ShotKey } from './scene';
 
 interface DeskConfig {
@@ -16,9 +17,13 @@ const WHEEL_GAP = 220;
 function webgl() {
   try {
     const c = document.createElement('canvas');
-    return !!c.getContext('webgl2');
+    const gl = c.getContext('webgl2');
+    if (!gl) return 0;
+    const max = gl.getParameter(gl.MAX_TEXTURE_SIZE) as number;
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
+    return max || 2048;
   } catch {
-    return false;
+    return 0;
   }
 }
 
@@ -30,7 +35,8 @@ export function initDesk(): void {
   const host = root.querySelector<HTMLElement>('[data-desk-canvas]')!;
   const heroEl = root.querySelector<HTMLElement>('.desk-hero')!;
   const hero = heroName(root);
-  const bar = root.querySelector<HTMLElement>('[data-desk-progress]')!;
+  const loader = root.querySelector<HTMLElement>('[data-desk-loader]')!;
+  const enterBtn = root.querySelector<HTMLButtonElement>('[data-desk-enter]')!;
   const status = root.querySelector<HTMLElement>('[data-desk-status]')!;
   const menu = root.querySelector<HTMLElement>('[data-mobile-menu]')!;
   const menuBtn = root.querySelector<HTMLButtonElement>('[data-menu-toggle]')!;
@@ -301,7 +307,8 @@ export function initDesk(): void {
     return 1 - (2 * bottom) / h;
   };
 
-  if (!webgl()) {
+  const maxTex = webgl();
+  if (!maxTex) {
     root.classList.add('is-fallback');
     status.textContent = root.querySelector('template[data-desk-nowebgl]')?.innerHTML ?? '';
     return;
@@ -309,20 +316,55 @@ export function initDesk(): void {
 
   const start = fromHash();
   mark(start);
-  let shown = 0;
+  const loadBorn = performance.now();
+  let loadTo = 0;
+  let loadAt = 0;
+  let loadLast = loadBorn;
+  let loadLoop = 0;
+  let loadDone: (() => void) | null = null;
+  const loadTick = (now: number) => {
+    const dt = Math.min(0.1, (now - loadLast) / 1000);
+    loadLast = now;
+    const gap = loadTo - loadAt;
+    if (gap > 0) loadAt = Math.min(loadTo, loadAt + Math.max(gap * Math.min(1, dt * 5), dt * 0.12));
+    loader.style.setProperty('--p', loadAt.toFixed(4));
+    if (loadAt >= 0.999 && loadDone && now - loadBorn >= 700) {
+      const f = loadDone;
+      loadDone = null;
+      loadLoop = 0;
+      f();
+      return;
+    }
+    loadLoop = requestAnimationFrame(loadTick);
+  };
+  loadLoop = requestAnimationFrame(loadTick);
   const progress = (p: number) => {
-    shown = Math.max(shown, Math.min(1, p));
-    bar.style.setProperty('--p', String(shown));
+    loadTo = Math.max(loadTo, Math.min(1, p));
   };
 
-  Promise.all([document.fonts.ready, import('./scene')])
+  let jsDone = 0;
+  let bytes = 0;
+  const sync = () => progress(jsDone * 0.06 + bytes * 0.84);
+  const list = deskFiles(maxTex);
+  const files = fetchAll('/desk/', [list.data, list.desk, list.hero, ...list.textures], (p) => {
+    bytes = p;
+    sync();
+  });
+  const scene = import('./scene').then((m) => {
+    jsDone = 1;
+    sync();
+    return m;
+  });
+  Promise.all([document.fonts.ready, scene])
     .then(([, m]) =>
       m.createDesk({
         host,
         base: '/desk/',
         screen: cfg.screen,
         topLimit,
-        onProgress: progress,
+        onProgress: () => {},
+        files,
+        texSize: maxTex,
         onShot: mark,
         onBoard,
         onProject: showProject,
@@ -340,20 +382,36 @@ export function initDesk(): void {
       }),
     )
     .then((d) => {
-      desk = d;
       if (start !== 'home') d.go(start, true);
-      progress(1);
-      requestAnimationFrame(() => {
+      d.stage();
+      let entered = false;
+      const enter = () => {
+        if (entered) return;
+        entered = true;
+        desk = d;
         root.classList.add('is-ready');
+        enterBtn.blur();
+        enterBtn.tabIndex = -1;
+        void d.enter();
         window.setTimeout(() => hero.wave(), 500);
-        d.intro();
-      });
+      };
+      loadDone = () => {
+        root.classList.add('is-loaded');
+        enterBtn.tabIndex = 0;
+        enterBtn.addEventListener('click', enter);
+        window.setTimeout(() => {
+          if (!entered) enterBtn.focus({ preventScroll: true });
+        }, 650);
+      };
+      progress(1);
+      if (!loadLoop) loadLoop = requestAnimationFrame(loadTick);
       window.addEventListener('hashchange', () => {
         const k = fromHash();
         if (k !== d.current()) d.go(k);
       });
     })
     .catch(() => {
+      cancelAnimationFrame(loadLoop);
       root.classList.add('is-fallback');
       status.textContent = root.querySelector('template[data-desk-nowebgl]')?.innerHTML ?? '';
     });
