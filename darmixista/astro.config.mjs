@@ -3,7 +3,7 @@ import tailwindcss from '@tailwindcss/vite';
 import sitemap from '@astrojs/sitemap';
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, statSync, appendFileSync, existsSync } from 'node:fs';
-import { join, extname } from 'node:path';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const walk = (dir) =>
@@ -29,22 +29,14 @@ const securityHeaders = () => ({
   hooks: {
     'astro:build:done': ({ dir }) => {
       const out = fileURLToPath(dir);
-      const hashes = new Set();
-      for (const f of walk(out).filter((p) => extname(p) === '.html')) {
-        const html = readFileSync(f, 'utf8');
-        for (const m of html.matchAll(/<script(?![^>]*\bsrc=)([^>]*)>([\s\S]*?)<\/script>/g)) {
-          if (/type="application\/(ld\+)?json"/.test(m[1])) continue;
-          hashes.add(`'sha256-${createHash('sha256').update(m[2]).digest('base64')}'`);
-        }
-      }
       const csp = [
         "default-src 'self'",
-        `script-src 'self' 'wasm-unsafe-eval' ${[...hashes].join(' ')}`,
+        "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://static.cloudflareinsights.com",
         "style-src 'self' 'unsafe-inline'",
         "img-src 'self' data: blob:",
         "media-src 'self' blob:",
         "font-src 'self' data:",
-        "connect-src 'self' https://api.github.com",
+        "connect-src 'self' https://api.github.com https://cloudflareinsights.com",
         "worker-src 'self' blob:",
         "object-src 'none'",
         "base-uri 'self'",
