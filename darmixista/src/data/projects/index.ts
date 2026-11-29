@@ -9,10 +9,6 @@ const load = (modules: Record<string, { default: Project }>) =>
 
 export const WEB_PROJECTS: Project[] = load(import.meta.glob<{ default: Project }>('./web/*.ts', { eager: true }));
 
-const MOBILE: Project[] = load(import.meta.glob<{ default: Project }>('./mobile/*.ts', { eager: true }));
-
-export const PERSONAL_APPS: Project[] = MOBILE.filter((p) => p.audience !== 'business');
-export const BUSINESS_APPS: Project[] = MOBILE.filter((p) => p.audience === 'business');
-export const MOBILE_PROJECTS: Project[] = MOBILE;
+export const MOBILE_PROJECTS: Project[] = load(import.meta.glob<{ default: Project }>('./mobile/*.ts', { eager: true }));
 
 export type { Project };

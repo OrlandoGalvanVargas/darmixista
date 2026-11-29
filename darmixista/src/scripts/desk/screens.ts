@@ -8,9 +8,6 @@ export interface ScreenText {
 }
 
 export const SANS = '"Geist Variable", "Geist", system-ui, sans-serif';
-const MONO = '"Geist Mono Variable", "Geist Mono", ui-monospace, monospace';
-const D_PATH = 'M10 6H30A26 26 0 0 1 30 58H10ZM22 17.5H30A14.5 14.5 0 0 1 30 46.5H22Z';
-const X_PATH = 'M41.75 39L58.25 61M58.25 39L41.75 61';
 const ZONE = 'America/Mexico_City';
 
 export function canvas(w: number, h: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
@@ -103,101 +100,6 @@ export function drawTabs(ctx: CanvasRenderingContext2D, tabs: string[], active: 
     tabIcon(ctx, i, x + 10, 699);
     ctx.fillText(label, x + 32, 709);
   });
-}
-
-export function laptopScreen(max: number): THREE.CanvasTexture {
-  const W = 1920;
-  const H = 1200;
-  const [c, ctx] = canvas(W, H);
-  const bg = ctx.createRadialGradient(W / 2, H * 0.44, 40, W / 2, H * 0.46, W * 0.62);
-  bg.addColorStop(0, '#16201b');
-  bg.addColorStop(0.5, '#0e1110');
-  bg.addColorStop(1, '#0a0b0b');
-  ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, W, H);
-  ctx.strokeStyle = 'rgba(255,255,255,.03)';
-  ctx.lineWidth = 1;
-  for (let x = 0; x <= W; x += 64) {
-    ctx.beginPath();
-    ctx.moveTo(x + 0.5, 0);
-    ctx.lineTo(x + 0.5, H);
-    ctx.stroke();
-  }
-  for (let y = 0; y <= H; y += 64) {
-    ctx.beginPath();
-    ctx.moveTo(0, y + 0.5);
-    ctx.lineTo(W, y + 0.5);
-    ctx.stroke();
-  }
-  const glow = ctx.createRadialGradient(W / 2, H * 0.42, 0, W / 2, H * 0.42, 320);
-  glow.addColorStop(0, 'rgba(34,197,94,.2)');
-  glow.addColorStop(1, 'rgba(34,197,94,0)');
-  ctx.fillStyle = glow;
-  ctx.fillRect(0, 0, W, H);
-  ctx.save();
-  const s = 5.2;
-  ctx.translate(W / 2 - 40 * s, H * 0.42 - 32 * s);
-  ctx.scale(s, s);
-  const g = ctx.createLinearGradient(0, 6, 0, 58);
-  g.addColorStop(0, '#ffffff');
-  g.addColorStop(1, '#d6d9d8');
-  ctx.fillStyle = g;
-  ctx.fill(new Path2D(D_PATH), 'evenodd');
-  ctx.save();
-  ctx.beginPath();
-  ctx.rect(30, 40, 40, 21);
-  ctx.clip();
-  ctx.strokeStyle = '#0e1110';
-  ctx.lineWidth = 12;
-  ctx.stroke(new Path2D(X_PATH));
-  ctx.restore();
-  ctx.beginPath();
-  ctx.rect(30, 42, 40, 16);
-  ctx.clip();
-  const gx = ctx.createLinearGradient(42, 58, 58, 42);
-  gx.addColorStop(0, '#16a34a');
-  gx.addColorStop(1, '#4ade80');
-  ctx.strokeStyle = gx;
-  ctx.lineWidth = 5.6;
-  ctx.stroke(new Path2D(X_PATH));
-  ctx.restore();
-  ctx.fillStyle = '#f4f4f5';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.font = `500 44px ${SANS}`;
-  ctx.letterSpacing = '18px';
-  ctx.fillText('DARMIXISTA', W / 2 + 9, H * 0.69);
-  ctx.letterSpacing = '0px';
-  ctx.font = `400 30px ${MONO}`;
-  const pre = '~/portafolio ';
-  const mid = '$ ';
-  const cmd = 'npm run dev';
-  const tw = ctx.measureText(pre + mid + cmd).width;
-  let x = W / 2 - tw / 2;
-  ctx.textAlign = 'left';
-  ctx.fillStyle = '#8b8f8d';
-  ctx.fillText(pre, x, H * 0.77);
-  x += ctx.measureText(pre).width;
-  ctx.fillStyle = '#22c55e';
-  ctx.fillText(mid, x, H * 0.77);
-  x += ctx.measureText(mid).width;
-  ctx.fillStyle = '#c9ccca';
-  ctx.fillText(cmd, x, H * 0.77);
-  ctx.fillStyle = 'rgba(20,22,22,.94)';
-  ctx.fillRect(0, H - 60, W, 60);
-  ctx.fillStyle = 'rgba(255,255,255,.07)';
-  ctx.fillRect(0, H - 60, W, 1);
-  ctx.font = `400 22px ${MONO}`;
-  ctx.fillStyle = '#9a9e9c';
-  ctx.textAlign = 'left';
-  ctx.fillText('orlando@loq', 30, H - 30);
-  for (let i = 0; i < 5; i++) {
-    ctx.fillStyle = i === 1 ? 'rgba(34,197,94,.9)' : '#2a2d2c';
-    ctx.beginPath();
-    ctx.roundRect(W / 2 - 100 + i * 42, H - 46, 32, 32, 8);
-    ctx.fill();
-  }
-  return texture(c, max);
 }
 
 function circuit(ctx: CanvasRenderingContext2D, x0: number, flip: boolean) {

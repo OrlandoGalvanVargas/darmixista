@@ -12,10 +12,10 @@ import { createLaptopPhoto } from './laptop';
 import { createProjects } from './projects';
 import { createAbout } from './about';
 import { SITE } from '../../config/site';
+import { v } from './v';
 import { ledScreen, miniScreen, type ScreenText } from './screens';
 
 export type ShotKey = 'home' | 'projects' | 'about' | 'contact' | 'board';
-export const SHOTS: ShotKey[] = ['home', 'projects', 'about', 'contact'];
 
 interface SceneData {
   wide: { pos: number[]; target: number[] };
@@ -184,13 +184,13 @@ export async function createDesk(o: DeskOptions): Promise<DeskHandle> {
   const loadTex = (name: string) => {
     weigh(name);
     const pre = o.files?.get(name);
-    if (!pre) return fromNet(name, `${o.base}${name}`);
+    if (!pre) return fromNet(name, v(`${o.base}${name}`));
     return pre.then(
       (blob) => {
         const url = URL.createObjectURL(blob);
-        return fromNet(name, url, () => URL.revokeObjectURL(url)).catch(() => fromNet(name, `${o.base}${name}`));
+        return fromNet(name, url, () => URL.revokeObjectURL(url)).catch(() => fromNet(name, v(`${o.base}${name}`)));
       },
-      () => fromNet(name, `${o.base}${name}`),
+      () => fromNet(name, v(`${o.base}${name}`)),
     );
   };
   weigh('desk.glb');
@@ -200,7 +200,7 @@ export async function createDesk(o: DeskOptions): Promise<DeskHandle> {
   const list = deskFiles(o.texSize ?? maxTex);
   const loadGlb = (name: string) => {
     const net = () =>
-      new Promise<{ scene: THREE.Group }>((resolve, reject) => gltfLoader.load(`${o.base}${name}`, (g) => resolve(g), track(name), reject));
+      new Promise<{ scene: THREE.Group }>((resolve, reject) => gltfLoader.load(v(`${o.base}${name}`), (g) => resolve(g), track(name), reject));
     const pre = o.files?.get(name);
     if (!pre) return net();
     return pre
@@ -210,7 +210,7 @@ export async function createDesk(o: DeskOptions): Promise<DeskHandle> {
   };
   const loadData = () => {
     const pre = o.files?.get(list.data);
-    const net = () => fetch(`${o.base}${list.data}`).then((r) => r.json() as Promise<SceneData>);
+    const net = () => fetch(v(`${o.base}${list.data}`)).then((r) => r.json() as Promise<SceneData>);
     return pre ? pre.then((b) => b.text()).then((t) => JSON.parse(t) as SceneData).catch(net) : net();
   };
   const [data, gltf, heroGltf, ...texs] = await Promise.all([loadData(), loadGlb(list.desk), loadGlb(list.hero), ...list.textures.map(loadTex)]);
@@ -701,7 +701,7 @@ export async function createDesk(o: DeskOptions): Promise<DeskHandle> {
   const loadIcon = async (i: number) => {
     frame(i);
     try {
-      const r = await fetch(`${o.base}icons/${LINKS[i].icon}.svg`);
+      const r = await fetch(v(`${o.base}icons/${LINKS[i].icon}.svg`));
       if (!r.ok) throw new Error();
       let svg = await r.text();
       if (!/<svg[^>]*\swidth=/.test(svg)) svg = svg.replace('<svg', '<svg width="512" height="512"');
@@ -1093,7 +1093,24 @@ export async function createDesk(o: DeskOptions): Promise<DeskHandle> {
     });
   };
   if (outOfMemory()) goLite();
+  let lostTimer = 0;
+  const recover = () => {
+    try {
+      const n = Number(sessionStorage.getItem('desk-recover') ?? '0');
+      if (Date.now() - n < 60000) return;
+      sessionStorage.setItem('desk-recover', String(Date.now()));
+    } catch {}
+    location.reload();
+  };
+  renderer.domElement.addEventListener('webglcontextlost', () => {
+    window.clearTimeout(lostTimer);
+    lostTimer = window.setTimeout(() => {
+      if (document.hidden) document.addEventListener('visibilitychange', recover, { once: true });
+      else recover();
+    }, 5000);
+  });
   renderer.domElement.addEventListener('webglcontextrestored', () => {
+    window.clearTimeout(lostTimer);
     requestAnimationFrame(() => {
       heroGltf.scene.visible = false;
       const env = buildEnv();

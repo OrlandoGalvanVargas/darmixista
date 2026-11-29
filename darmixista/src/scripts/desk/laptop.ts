@@ -1,3 +1,4 @@
+import { v } from './v';
 import * as THREE from 'three';
 
 const FIRE = { x: 0.614, base: 0.77, tip: 0.56 };
@@ -120,7 +121,7 @@ export function createLaptopPhoto(base: string, maxAniso: number, small: boolean
 
   let ready = false;
   let shownAt = 0;
-  loader.load(`${base}fire${small ? '-m' : ''}.webp`, (t) => {
+  loader.load(v(`${base}fire${small ? '-m' : ''}.webp`), (t) => {
     t.colorSpace = THREE.SRGBColorSpace;
     t.flipY = false;
     t.anisotropy = maxAniso;
@@ -130,7 +131,7 @@ export function createLaptopPhoto(base: string, maxAniso: number, small: boolean
     ready = true;
     shownAt = performance.now();
   });
-  loader.load(`${base}fire-mask.webp`, (t) => {
+  loader.load(v(`${base}fire-mask.webp`), (t) => {
     t.flipY = false;
     t.colorSpace = THREE.NoColorSpace;
     warm(t);

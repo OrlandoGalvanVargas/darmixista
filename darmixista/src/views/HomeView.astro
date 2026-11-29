@@ -5,6 +5,7 @@ import Layout from '../layouts/Layout.astro';
 import { logoMark } from '../lib/logo-mark';
 import { languages, useTranslations, type Lang } from '../i18n/ui';
 import { DESK_PROJECTS } from '../scripts/desk/work';
+import { SITE } from '../config/site';
 
 interface Props {
   lang: Lang;
@@ -35,6 +36,7 @@ const work = DESK_PROJECTS.map((p) => ({ title: p.title, tags: p.data.tags.slice
 const json = JSON.stringify(config).replace(/</g, '\\u003c');
 const navMark = logoMark({ id: 'nav', bg: '#0b0b0c', anim: true });
 const brand = [...'DARMIXISTA'];
+const sum = t.desk.summary;
 ---
 
 <Layout lang={lang}>
@@ -244,6 +246,31 @@ const brand = [...'DARMIXISTA'];
         <span class="desk-loader-text" data-desk-status role="status"><span>{t.desk.loading}</span></span>
       </div>
     </div>
+
+    <main class="sr-only" id="contenido">
+      <h2>{sum.about}</h2>
+      <p>{sum.aboutText}</p>
+      <h2>{sum.projects}</h2>
+      <ul>
+        {
+          DESK_PROJECTS.map(({ data: p }) => (
+            <li>
+              <h3>{p.title}</h3>
+              <p>{p.category[lang]} · {p.year}</p>
+              <p>{(p.summaryShort ?? p.summary)[lang]}</p>
+              {(p.links.page ?? p.links.demo) && <a href={p.links.page ?? p.links.demo} tabindex="-1">{sum.visit}: {p.title}</a>}
+              {p.links.code && <a href={p.links.code} tabindex="-1">{sum.code}: {p.title}</a>}
+            </li>
+          ))
+        }
+      </ul>
+      <h2>{sum.contact}</h2>
+      <ul>
+        <li><a href={`mailto:${SITE.contact.email}`} tabindex="-1">{sum.email}: {SITE.contact.email}</a></li>
+        {SITE.socials.map((s) => <li><a href={s.href} rel="me" tabindex="-1">{s.label}</a></li>)}
+        <li><a href={SITE.cv[lang]} tabindex="-1">{sum.cv}</a></li>
+      </ul>
+    </main>
 
     <script type="application/json" data-desk-config set:html={json} />
     <template data-desk-nowebgl>{t.desk.noWebgl}</template>

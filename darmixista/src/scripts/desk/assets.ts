@@ -1,3 +1,5 @@
+import { v } from './v';
+
 export const SIZE: Record<string, number> = {
   'scene.json': 1,
   'desk.glb': 887,
@@ -74,7 +76,7 @@ export function fetchAll(base: string, names: string[], onProgress: (p: number) 
     onProgress(b ? a / b : 0);
   };
   const one = async (name: string) => {
-    const res = await fetch(`${base}${name}`);
+    const res = await fetch(v(`${base}${name}`));
     if (!res.ok) throw new Error(String(res.status));
     const len = Number(res.headers.get('content-length')) || 0;
     const encoded = !!res.headers.get('content-encoding');

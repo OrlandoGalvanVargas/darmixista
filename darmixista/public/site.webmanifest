@@ -1,8 +1,10 @@
 {
   "name": "Darmixista — Orlando Galvan Vargas",
   "short_name": "Darmixista",
-  "description": "Portafolio de Orlando Galvan Vargas, ingeniero de software. Darmixista es el sello de las aplicaciones que construye.",
+  "description": "Portafolio de Orlando Galvan Vargas, ingeniero de software: un recorrido interactivo en 3D por su escritorio.",
+  "id": "/",
   "start_url": "/",
+  "lang": "es-MX",
   "display": "standalone",
   "background_color": "#080a09",
   "theme_color": "#080a09",

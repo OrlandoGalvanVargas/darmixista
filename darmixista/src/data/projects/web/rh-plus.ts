@@ -57,7 +57,6 @@ const project: Project = {
     code: "https://github.com/OrlandoGalvanVargas/react-rrhh-plus-",
   },
   domain: "system-rrhh-plus.netlify.app",
-  image: "/projects/rh-plus.webp",
 };
 
 export default project;

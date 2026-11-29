@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { gsap } from 'gsap';
 import type { ScreenUniforms } from './laptop';
+import { v } from './v';
 import { DESK_PROJECTS, type DeskProject } from './work';
 
 export type Lang = 'es' | 'en';
@@ -86,7 +87,7 @@ export function createProjects(o: ProjectsOptions) {
   };
   const slots = [makeVideo(), makeVideo()];
   let front = 0;
-  const url = (i: number) => `/desk/projects/${list[i].slug}${o.small ? '-m' : ''}.mp4`;
+  const url = (i: number) => v(`/desk/projects/${list[i].slug}${o.small ? '-m' : ''}.mp4`);
   const uni = (slot: number) => (slot === 0 ? s.vidA : s.vidB);
   s.vidA.value = o.black;
   s.vidB.value = o.black;
@@ -313,7 +314,7 @@ export function createProjects(o: ProjectsOptions) {
   let token = 0;
   let busyUntil = 0;
   let fontsOk = false;
-  const cond = new FontFace('DeskCond', 'url(/desk/fonts/archivo-cond.woff2)', { weight: '750' });
+  const cond = new FontFace('DeskCond', `url(${v('/desk/fonts/archivo-cond.woff2')})`, { weight: '750' });
   const fonts = Promise.all([
     cond.load().then((f) => document.fonts.add(f)),
     document.fonts.load(`500 32px ${SANS}`),

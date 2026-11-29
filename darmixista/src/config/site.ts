@@ -5,7 +5,6 @@ export const SITE = {
   person: {
     firstName: 'Orlando',
     lastName: 'Galvan Vargas',
-    photo: '/about/orlando.webp',
   },
   socials: [
     { id: 'github', label: 'GitHub', handle: 'OrlandoGalvanVargas', href: 'https://github.com/OrlandoGalvanVargas' },
@@ -23,4 +22,3 @@ export const SITE = {
   } satisfies Record<Lang, string>,
 } as const;
 
-export const WEB3FORMS_KEY: string = import.meta.env.PUBLIC_WEB3FORMS_KEY ?? '';

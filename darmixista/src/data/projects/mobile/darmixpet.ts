@@ -58,7 +58,6 @@ const project: Project = {
     page: "darmixpet",
     code: "https://github.com/OrlandoGalvanVargas/darmixpet",
   },
-  image: "/apps/darmixpet/shots/home.webp",
 };
 
 export default project;

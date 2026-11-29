@@ -49,7 +49,6 @@ const project: Project = {
     page: 'darmixnight',
     code: 'https://github.com/OrlandoGalvanVargas/darmixnight',
   },
-  image: '/apps/darmixnight/shots/noche.webp',
 };
 
 export default project;

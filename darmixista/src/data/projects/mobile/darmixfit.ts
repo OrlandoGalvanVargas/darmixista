@@ -49,7 +49,6 @@ const project: Project = {
     page: 'darmixfit',
     code: 'https://github.com/OrlandoGalvanVargas/darmixfit',
   },
-  image: '/apps/darmixfit/shots/today.webp',
 };
 
 export default project;

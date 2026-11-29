@@ -58,7 +58,6 @@ const project: Project = {
     code: "https://github.com/OrlandoGalvanVargas/darmix-tasking",
   },
   domain: "darmix-tasking.pages.dev",
-  image: "/projects/darmix-tasking.webp",
 };
 
 export default project;

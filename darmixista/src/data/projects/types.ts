@@ -23,7 +23,6 @@ export interface Project {
     code?: string;
     page?: string;
   };
-  image?: string;
   domain?: string;
   inProgress?: boolean;
   audience?: 'personal' | 'business';

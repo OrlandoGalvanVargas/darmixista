@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { canvas, drawTabs, SANS, texture } from './screens';
+import { v } from './v';
 import { PLAYLIST } from './music';
 
 type Rect = [number, number, number, number];
@@ -211,7 +212,7 @@ export function createPlayer(o: PlayerOptions) {
       img.onload = () => {
         if (PLAYLIST[index].file === file) dirty = true;
       };
-      img.src = `${o.base}music/cover-${file}.webp`;
+      img.src = v(`${o.base}music/cover-${file}.webp`);
       covers.set(file, img);
     }
     return img;
@@ -416,7 +417,7 @@ export function createPlayer(o: PlayerOptions) {
         title: t.title,
         artist: 'Darmixista',
         album: t.genre[o.lang],
-        artwork: [{ src: `${o.base}music/cover-${t.file}.webp`, sizes: '704x704', type: 'image/webp' }],
+        artwork: [{ src: new URL(v(`${o.base}music/cover-${t.file}.webp`), location.href).href, sizes: '704x704', type: 'image/webp' }],
       });
       ms.playbackState = playing ? 'playing' : 'paused';
     } catch {}
@@ -497,7 +498,7 @@ export function createPlayer(o: PlayerOptions) {
     }
   };
 
-  const src = (i: number) => `${o.base}music/track-${PLAYLIST[i].file}.m4a`;
+  const src = (i: number) => v(`${o.base}music/track-${PLAYLIST[i].file}.m4a`);
 
   const load = (i: number, play: boolean) => {
     index = (i + PLAYLIST.length) % PLAYLIST.length;

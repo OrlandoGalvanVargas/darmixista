@@ -57,7 +57,6 @@ const project: Project = {
     code: "https://github.com/OrlandoGalvanVargas/facilityos",
   },
   domain: "facilityos.pages.dev",
-  image: "/projects/facilityos.webp",
 };
 
 export default project;

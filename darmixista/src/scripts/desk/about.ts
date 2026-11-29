@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { gsap } from 'gsap';
 import { createPlayer } from './player';
+import { v } from './v';
 import { createTasks } from './tasks';
 
 type Rect = [number, number, number, number];
@@ -52,7 +53,7 @@ export function createAbout(o: AboutOptions) {
     const entry: { tex: THREE.Texture | null; wait: Promise<void> } = { tex: null, wait: Promise.resolve() };
     entry.wait = new Promise<void>((res) => {
       new THREE.TextureLoader().load(
-        `${o.base}${file}`,
+        v(`${o.base}${file}`),
         (t) => {
           t.colorSpace = THREE.SRGBColorSpace;
           t.flipY = false;
