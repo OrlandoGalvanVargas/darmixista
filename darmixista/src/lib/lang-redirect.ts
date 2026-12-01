@@ -7,5 +7,4 @@ var path=location.pathname;
 var onEn=path==='/en'||path.indexOf('/en/')===0;
 var browserEs=(navigator.language||'').toLowerCase().indexOf('es')===0;
 if(!onEn&&(saved==='en'||(!saved&&!browserEs))){location.replace('/en'+path+location.hash);}
-else if(onEn&&saved==='es'){location.replace((path.slice(3)||'/')+location.hash);}
 }catch(e){}})();`;
