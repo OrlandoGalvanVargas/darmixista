@@ -67,7 +67,7 @@ export default defineConfig({
         defaultLocale: 'es',
         locales: { es: 'es-MX', en: 'en-US' },
       },
-      filter: (page) => !page.includes('/404'),
+      filter: (page) => !page.includes('/404') && !page.includes('/lite'),
     }),
     securityHeaders(),
   ],

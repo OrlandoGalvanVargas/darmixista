@@ -6,5 +6,5 @@ var saved=localStorage.getItem('${LANG_STORAGE_KEY}');
 var path=location.pathname;
 var onEn=path==='/en'||path.indexOf('/en/')===0;
 var browserEs=(navigator.language||'').toLowerCase().indexOf('es')===0;
-if(!onEn&&(saved==='en'||(!saved&&!browserEs))){location.replace('/en'+path+location.hash);}
+if(!onEn&&(saved==='en'||(!saved&&!browserEs))){location.replace('/en'+path+location.search+location.hash);}
 }catch(e){}})();`;

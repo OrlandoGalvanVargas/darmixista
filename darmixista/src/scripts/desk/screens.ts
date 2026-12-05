@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { srgb } from './color';
 
 export interface ScreenText {
   status: string;
@@ -19,7 +20,7 @@ export function canvas(w: number, h: number): [HTMLCanvasElement, CanvasRenderin
 
 export function texture(c: HTMLCanvasElement, max: number) {
   const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
+  srgb(t);
   t.flipY = false;
   t.anisotropy = max;
   t.generateMipmaps = true;

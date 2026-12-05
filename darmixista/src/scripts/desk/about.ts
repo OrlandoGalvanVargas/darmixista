@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { gsap } from 'gsap';
 import { createPlayer } from './player';
 import { v } from './v';
+import { srgb } from './color';
 import { createTasks } from './tasks';
 
 type Rect = [number, number, number, number];
@@ -33,7 +34,7 @@ export function createAbout(o: AboutOptions) {
   const key = `${o.lang}${o.large ? '-m' : ''}`;
   const rect = BUTTON[key];
   const blank = new THREE.DataTexture(new Uint8Array([22, 40, 58, 255]), 1, 1);
-  blank.colorSpace = THREE.SRGBColorSpace;
+  srgb(blank);
   blank.needsUpdate = true;
   const slots: [Slot, Slot] = [
     { map: { value: blank }, mix: { value: 0 }, gain: { value: 1 }, page: null },
@@ -55,7 +56,7 @@ export function createAbout(o: AboutOptions) {
       new THREE.TextureLoader().load(
         v(`${o.base}${file}`),
         (t) => {
-          t.colorSpace = THREE.SRGBColorSpace;
+          srgb(t);
           t.flipY = false;
           t.anisotropy = o.maxAniso;
           t.generateMipmaps = true;
@@ -121,9 +122,9 @@ export function createAbout(o: AboutOptions) {
         .replace(
           '#include <map_fragment>',
           `#ifdef USE_MAP
-  vec4 sampledDiffuseColor = texture2D(map, vMapUv);
-  if (abMix > 0.0005) sampledDiffuseColor = mix(sampledDiffuseColor, texture2D(abMap, vMapUv) * abGain, abMix);
-  if (plMix > 0.0005) sampledDiffuseColor = mix(sampledDiffuseColor, texture2D(plMap, vMapUv) * plGain, plMix);
+  vec4 sampledDiffuseColor = dxIn(texture2D(map, vMapUv));
+  if (abMix > 0.0005) sampledDiffuseColor = mix(sampledDiffuseColor, dxIn(texture2D(abMap, vMapUv)) * abGain, abMix);
+  if (plMix > 0.0005) sampledDiffuseColor = mix(sampledDiffuseColor, dxIn(texture2D(plMap, vMapUv)) * plGain, plMix);
   diffuseColor *= sampledDiffuseColor;
 #endif`,
         );

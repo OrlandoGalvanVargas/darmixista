@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { srgb } from './color';
 
 export type BoardTool = 'marker' | 'eraser';
 export interface BoardPoint {
@@ -39,6 +40,7 @@ export function createBoard(renderer: THREE.WebGLRenderer, size: { w: number; h:
     polygonOffsetFactor: -2,
     polygonOffsetUnits: -2,
   });
+  mat.defines = { DX_RAW: '' };
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(size.w, size.h), mat);
   mesh.rotation.y = Math.PI / 2;
   mesh.position.copy(center);
@@ -172,7 +174,7 @@ export function createBoard(renderer: THREE.WebGLRenderer, size: { w: number; h:
       img.onload = () => {
         sctx.drawImage(img, 0, 0, W, H);
         const t = new THREE.CanvasTexture(store);
-        t.colorSpace = THREE.SRGBColorSpace;
+        srgb(t);
         loaded = t;
         pending = true;
       };
@@ -259,7 +261,7 @@ export function createBoard(renderer: THREE.WebGLRenderer, size: { w: number; h:
       cleared = false;
       stamps.count = 0;
       const t = new THREE.CanvasTexture(store);
-      t.colorSpace = THREE.SRGBColorSpace;
+      srgb(t);
       loaded = t;
       pending = true;
     },

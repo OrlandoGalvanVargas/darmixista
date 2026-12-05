@@ -3,6 +3,9 @@ import { LANG_STORAGE_KEY } from '../../lib/lang-redirect';
 import type { ScreenText } from './screens';
 import { deskFiles, fetchAll } from './assets';
 import type { DeskHandle, ShotKey } from './scene';
+import { forced3d, goLite, rememberedLite } from '../../lib/view-mode';
+import { SRGB_KEY } from './color';
+import type { Lang } from '../../i18n/ui';
 
 interface DeskConfig {
   lang: string;
@@ -14,16 +17,25 @@ const ORDER: ShotKey[] = ['home', 'projects', 'about', 'contact'];
 const WHEEL_STEP = 40;
 const WHEEL_GAP = 220;
 
+const SOFT_GPU = /swiftshader|llvmpipe|softpipe|lavapipe|software|basic render|warp|mesa offscreen/i;
+const OLD_GPU =
+  /mali-[2-4]\d\d\b|mali-t[6-8]\d\d|adreno \(tm\) [2-4]\d\d\b|powervr sgx|ge8[1-3]\d\d|intel\(r\) (?:g41|g45|q45|gma|hd graphics (?:[23]000|2500)\b)|videocore|vivante|\bgc\d{3,4}\b/i;
+
 function webgl() {
   try {
     const c = document.createElement('canvas');
     const gl = c.getContext('webgl2');
-    if (!gl) return 0;
-    const max = gl.getParameter(gl.MAX_TEXTURE_SIZE) as number;
+    if (!gl) return { max: 0, soft: false };
+    const max = (gl.getParameter(gl.MAX_TEXTURE_SIZE) as number) || 2048;
+    const info = gl.getExtension('WEBGL_debug_renderer_info');
+    const name = String(info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER));
     gl.getExtension('WEBGL_lose_context')?.loseContext();
-    return max || 2048;
+    const strict = document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true });
+    strict?.getExtension('WEBGL_lose_context')?.loseContext();
+    const mem = (navigator as Navigator & { deviceMemory?: number }).deviceMemory;
+    return { max, soft: SOFT_GPU.test(name) || !strict || OLD_GPU.test(name) || (mem !== undefined && mem < 1.5) };
   } catch {
-    return 0;
+    return { max: 0, soft: false };
   }
 }
 
@@ -307,12 +319,62 @@ export function initDesk(): void {
     return 1 - (2 * bottom) / h;
   };
 
-  const maxTex = webgl();
+  const lang = (cfg.lang === 'en' ? 'en' : 'es') as Lang;
+  const liteHash = () => {
+    const k = fromHash();
+    return k === 'home' || k === 'board' ? '' : cfg.hashes[k];
+  };
+  const force = forced3d();
+  if (!force && rememberedLite()) {
+    goLite(lang, liteHash(), false);
+    return;
+  }
+  const gpu = webgl();
+  const maxTex = gpu.max;
+  if (!force && (!maxTex || gpu.soft)) {
+    goLite(lang, liteHash(), true);
+    return;
+  }
   if (!maxTex) {
     root.classList.add('is-fallback');
     status.textContent = root.querySelector('template[data-desk-nowebgl]')?.innerHTML ?? '';
     return;
   }
+
+  const gateLead = root.querySelector<HTMLElement>('.desk-gate-lead')!;
+  const gateSub = root.querySelector<HTMLElement>('[data-gate-sub]')!;
+  const gateLite = root.querySelector<HTMLAnchorElement>('[data-gate-lite]')!;
+  const slow = root.querySelector<HTMLElement>('[data-desk-slow]')!;
+  const offerGate = () => {
+    gateLead.textContent = gateSub.dataset.lead ?? '';
+    gateSub.hidden = false;
+    gateLite.hidden = false;
+    enterBtn.textContent = gateSub.dataset.enter ?? '';
+    enterBtn.classList.add('desk-gate-alt');
+    root.classList.add('is-weak');
+  };
+  gateLite.addEventListener('click', (e) => {
+    e.preventDefault();
+    goLite(lang, liteHash(), true);
+  });
+  const slowText = slow.querySelector('p')!;
+  const slowOffer = (broken = false) => {
+    try {
+      if (sessionStorage.getItem('darmixista:slow')) return;
+      sessionStorage.setItem('darmixista:slow', '1');
+    } catch {}
+    if (broken) slowText.textContent = slow.dataset.broken ?? slowText.textContent;
+    slow.hidden = false;
+    requestAnimationFrame(() => slow.classList.add('is-on'));
+  };
+  slow.querySelector('[data-slow-lite]')!.addEventListener('click', (e) => {
+    e.preventDefault();
+    goLite(lang, liteHash(), true);
+  });
+  slow.querySelector('[data-slow-close]')!.addEventListener('click', () => {
+    slow.classList.remove('is-on');
+    window.setTimeout(() => (slow.hidden = true), 400);
+  });
 
   const start = fromHash();
   mark(start);
@@ -365,6 +427,16 @@ export function initDesk(): void {
         onProgress: () => {},
         files,
         texSize: maxTex,
+        onSlow: () => {
+          slowOffer();
+        },
+        onFail: () => goLite(lang, liteHash(), true),
+        onBroken: () => {
+          try {
+            localStorage.setItem(SRGB_KEY, '1');
+          } catch {}
+          slowOffer(true);
+        },
         onShot: mark,
         onBoard,
         onProject: showProject,
@@ -382,6 +454,30 @@ export function initDesk(): void {
       }),
     )
     .then((d) => {
+      if (d.perf.black) {
+        let retried = false;
+        try {
+          retried = localStorage.getItem(SRGB_KEY) === '1';
+          if (!retried) localStorage.setItem(SRGB_KEY, '1');
+        } catch {
+          retried = true;
+        }
+        if (!retried) {
+          location.reload();
+          return;
+        }
+        if (!force) {
+          goLite(lang, liteHash(), true);
+          return;
+        }
+        slowOffer(true);
+      }
+      if (!force && d.perf.ms > 50) {
+        goLite(lang, liteHash(), true);
+        return;
+      }
+      const weak = !force && d.perf.ms > 25;
+      if (weak) offerGate();
       if (start !== 'home') d.go(start, true);
       d.stage();
       let entered = false;
@@ -399,8 +495,9 @@ export function initDesk(): void {
         root.classList.add('is-loaded');
         enterBtn.tabIndex = 0;
         enterBtn.addEventListener('click', enter);
+        if (weak) gateLite.tabIndex = 0;
         window.setTimeout(() => {
-          if (!entered) enterBtn.focus({ preventScroll: true });
+          if (!entered) (weak ? gateLite : enterBtn).focus({ preventScroll: true });
         }, 650);
       };
       progress(1);
@@ -412,6 +509,10 @@ export function initDesk(): void {
     })
     .catch(() => {
       cancelAnimationFrame(loadLoop);
+      if (!force) {
+        goLite(lang, liteHash(), false);
+        return;
+      }
       root.classList.add('is-fallback');
       status.textContent = root.querySelector('template[data-desk-nowebgl]')?.innerHTML ?? '';
     });

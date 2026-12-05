@@ -6,6 +6,7 @@ import { logoMark } from '../lib/logo-mark';
 import { languages, useTranslations, type Lang } from '../i18n/ui';
 import { DESK_PROJECTS } from '../scripts/desk/work';
 import { SITE } from '../config/site';
+import { litePath } from '../lib/view-mode';
 
 interface Props {
   lang: Lang;
@@ -34,9 +35,11 @@ const inks = [
 ] as const;
 const work = DESK_PROJECTS.map((p) => ({ title: p.title, tags: p.data.tags.slice(0, 4) }));
 const json = JSON.stringify(config).replace(/</g, '\\u003c');
-const navMark = logoMark({ id: 'nav', bg: '#0b0b0c', anim: true });
+const navMark = logoMark({ id: 'nav', bg: '#0b0b0c' });
 const brand = [...'DARMIXISTA'];
 const sum = t.desk.summary;
+const lite = t.lite;
+const liteHref = litePath(lang);
 ---
 
 <Layout lang={lang}>
@@ -242,9 +245,19 @@ const sum = t.desk.summary;
           <rect class="desk-lamp-screen" x="57" y="162" width="6" height="13" rx="1.5" fill="#f4f2ee" />
         </svg>
         <p class="desk-gate-lead">{t.desk.enterLead}</p>
+        <p class="desk-gate-sub" data-gate-sub data-lead={lite.offerLead} data-enter={lite.offer3d} hidden>{lite.offerText}</p>
+        <a class="desk-gate-btn desk-gate-lite" href={liteHref} data-gate-lite tabindex="-1" hidden>{lite.offerLite}</a>
         <button class="desk-gate-btn" type="button" data-desk-enter tabindex="-1">{t.desk.enter}</button>
         <span class="desk-loader-text" data-desk-status role="status"><span>{t.desk.loading}</span></span>
       </div>
+    </div>
+
+    <div class="desk-slow" data-desk-slow data-broken={lite.brokenText} role="status" hidden>
+      <p>{lite.slowText}</p>
+      <a href={liteHref} data-slow-lite>{lite.slowAction}</a>
+      <button type="button" data-slow-close aria-label={t.nav.close}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+      </button>
     </div>
 
     <main class="sr-only" id="contenido">

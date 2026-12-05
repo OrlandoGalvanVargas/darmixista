@@ -3,6 +3,7 @@ import { gsap } from 'gsap';
 import type { ScreenUniforms } from './laptop';
 import { v } from './v';
 import { DESK_PROJECTS, type DeskProject } from './work';
+import { srgb } from './color';
 
 export type Lang = 'es' | 'en';
 
@@ -97,7 +98,7 @@ export function createProjects(o: ProjectsOptions) {
   ic.height = IH;
   const ictx = ic.getContext('2d')!;
   const infoTex = new THREE.CanvasTexture(ic);
-  infoTex.colorSpace = THREE.SRGBColorSpace;
+  srgb(infoTex);
   infoTex.flipY = false;
   infoTex.anisotropy = o.maxAniso;
   infoTex.minFilter = THREE.LinearMipmapLinearFilter;

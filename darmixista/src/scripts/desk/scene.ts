@@ -14,6 +14,7 @@ import { createAbout } from './about';
 import { SITE } from '../../config/site';
 import { v } from './v';
 import { ledScreen, miniScreen, type ScreenText } from './screens';
+import { setupColor, srgb } from './color';
 
 export type ShotKey = 'home' | 'projects' | 'about' | 'contact' | 'board';
 
@@ -46,6 +47,9 @@ export interface DeskOptions {
   reserve?: () => { top: number; bottom: number };
   files?: Map<string, Promise<Blob>>;
   texSize?: number;
+  onSlow?: () => void;
+  onFail?: () => void;
+  onBroken?: () => void;
 }
 
 export interface DeskHandle {
@@ -59,6 +63,7 @@ export interface DeskHandle {
   busy: () => boolean;
   board: { tool: (t: BoardTool) => void; color: (c: string) => void; mode: (m: 'draw' | 'move') => void };
   projects: { count: number; index: () => number; select: (i: number) => void; step: (d: number) => void; progress: () => number };
+  perf: { ms: number; black: boolean };
 }
 
 const FOV = 40;
@@ -132,11 +137,14 @@ export async function createDesk(o: DeskOptions): Promise<DeskHandle> {
   const coarse = window.matchMedia('(pointer: coarse)').matches;
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', stencil: false });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, coarse ? 2 : 1.75));
+  const dprMax = Math.min(window.devicePixelRatio || 1, coarse ? 2 : 1.75);
+  const dprMin = Math.min(dprMax, coarse ? 1.5 : 1.25);
+  renderer.setPixelRatio(dprMax);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.NoToneMapping;
   renderer.setClearColor('#0b0b0c');
   o.host.appendChild(renderer.domElement);
+  setupColor(renderer);
   const maxAniso = renderer.capabilities.getMaxAnisotropy();
   const maxTex = renderer.capabilities.maxTextureSize;
 
@@ -167,7 +175,7 @@ export async function createDesk(o: DeskOptions): Promise<DeskHandle> {
         url,
         (t) => {
           done?.();
-          t.colorSpace = THREE.SRGBColorSpace;
+          srgb(t);
           t.flipY = false;
           t.anisotropy = maxAniso;
           parts.set(name, 1);
@@ -577,6 +585,7 @@ export async function createDesk(o: DeskOptions): Promise<DeskHandle> {
         dirty = true;
         zoomState();
         if (current === 'projects') proj.arrive();
+        probeAt = performance.now() + 900;
         onDone?.();
       },
     });
@@ -600,7 +609,9 @@ export async function createDesk(o: DeskOptions): Promise<DeskHandle> {
     });
   };
 
+  let resizedAt = 0;
   const resize = () => {
+    resizedAt = performance.now();
     const r = o.host.getBoundingClientRect();
     W = Math.max(1, Math.round(r.width));
     H = Math.max(1, Math.round(r.height));
@@ -663,7 +674,7 @@ export async function createDesk(o: DeskOptions): Promise<DeskHandle> {
   iconCanvas.height = Math.round((2048 * (ICON.y1 - ICON.y0)) / (ICON.x1 - ICON.x0));
   const iconCtx = iconCanvas.getContext('2d')!;
   const iconTex = new THREE.CanvasTexture(iconCanvas);
-  iconTex.colorSpace = THREE.SRGBColorSpace;
+  srgb(iconTex);
   iconTex.anisotropy = maxAniso;
   const k = iconCanvas.width / (ICON.x1 - ICON.x0);
   const slot = (i: number) => ({ x: (ICON.cx[i] - ICON.size / 2 - ICON.x0) * k, y: (ICON.cy - ICON.size / 2 - ICON.y0) * k, s: ICON.size * k });
@@ -1031,8 +1042,91 @@ export async function createDesk(o: DeskOptions): Promise<DeskHandle> {
 
   let lastT = performance.now();
   let held = true;
+  let tick = 0;
+  let drewLast = false;
+  let calm = performance.now() + 4000;
+  let vsync = 1000 / 60;
+  let idleSeen = 0;
+  const gaps: number[] = [];
+  const hitches: number[] = [];
+  let slowWins = 0;
+  let slowSent = false;
+  let nextRatio = 0;
+  let probeAt = 0;
+  let errAt = 0;
+  const quiet = (ms: number) => {
+    calm = Math.max(calm, performance.now() + ms);
+    gaps.length = 0;
+    drewLast = false;
+  };
+  document.addEventListener('visibilitychange', () => quiet(1500));
+  let lastInput = -1e9;
+  const touched = () => {
+    lastInput = performance.now();
+  };
+  for (const ev of ['pointerdown', 'pointermove', 'wheel', 'keydown', 'touchstart']) window.addEventListener(ev, touched, { passive: true, capture: true });
+  const slowNow = () => {
+    if (slowSent) return;
+    slowSent = true;
+    o.onSlow?.();
+  };
+  const pace = (now: number, drew: boolean) => {
+    const gap = now - tick;
+    tick = now;
+    if (document.hidden || gap <= 0) {
+      drewLast = false;
+      return;
+    }
+    if (!drew && !drewLast && gap < 100) {
+      idleSeen++;
+      vsync += (Math.max(1000 / 165, gap) - vsync) * (idleSeen < 10 ? 0.3 : 0.05);
+    }
+    const active = drew && drewLast && now > calm && now - resizedAt > 1200 && now - lastInput < 15000;
+    drewLast = drew;
+    if (!active) return;
+    if (gap > 1000) return;
+    if (gap > 200) {
+      hitches.push(now);
+      while (hitches.length && now - hitches[0] > 15000) hitches.shift();
+      if (hitches.length >= 3) slowNow();
+    }
+    gaps.push(gap);
+    if (gaps.length < 40) return;
+    const sorted = gaps.slice().sort((x, y) => x - y);
+    gaps.length = 0;
+    const mid = sorted[sorted.length >> 1];
+    const late = sorted.filter((g) => g > Math.max(vsync * 2.5, 40)).length / sorted.length;
+    const ratio = renderer.getPixelRatio();
+    if ((mid > Math.max(vsync * 1.35, 20) || late > 0.15) && ratio > dprMin + 0.01) {
+      nextRatio = Math.max(dprMin, ratio * 0.8);
+      quiet(2000);
+      return;
+    }
+    slowWins = mid > Math.max(vsync * 1.5, 25) || late > 0.15 ? slowWins + 1 : Math.max(0, slowWins - 1);
+    if (slowWins >= 2) slowNow();
+  };
+  const darkShare = () => {
+    const w = glc.drawingBufferWidth;
+    const h = glc.drawingBufferHeight;
+    const row = new Uint8Array(w * 4);
+    let dark = 0;
+    let all = 0;
+    for (const f of [0.3, 0.5, 0.7]) {
+      glc.readPixels(0, Math.round(h * f), w, 1, glc.RGBA, glc.UNSIGNED_BYTE, row);
+      for (let i = 0; i < row.length; i += 12) {
+        all++;
+        if (Math.max(row[i], row[i + 1], row[i + 2]) < 6) dark++;
+      }
+    }
+    return all ? dark / all : 0;
+  };
   renderer.setAnimationLoop(() => {
-    if (held && !dirty) return;
+    if (nextRatio) {
+      renderer.setPixelRatio(nextRatio);
+      nextRatio = 0;
+      dirty = true;
+    }
+    if (held && !dirty) return pace(performance.now(), false);
     const now = performance.now();
     const dt = Math.min(0.05, (now - lastT) / 1000);
     lastT = now;
@@ -1052,14 +1146,50 @@ export async function createDesk(o: DeskOptions): Promise<DeskHandle> {
     }
     if (board.render()) dirty = true;
     if (changed && !moving) zoomState();
-    if (dirty || changed || moving) {
+    const drew = dirty || changed || moving;
+    if (drew) {
       renderer.render(scene, camera);
       dirty = false;
+      if (probeAt && now > probeAt && !moving) {
+        probeAt = 0;
+        if ((current === 'home' || current === 'about' || current === 'contact') && darkShare() > 0.25) o.onBroken?.();
+      }
     }
+    if (!moving && now > errAt) {
+      errAt = now + 5000;
+      if (outOfMemory()) {
+        goLite();
+        slowNow();
+      }
+    }
+    pace(now, drew);
   });
   [room, furn, props, zoclo, heroTex, kbdTex, lptTex, lmpTex, nbpTex, wbdTex, crtTex, stkTex].forEach((t) => renderer.initTexture(t));
   renderer.compile(scene, camera);
   renderer.render(scene, camera);
+  const glc = renderer.getContext();
+  const measure = () => {
+    const px = new Uint8Array(4);
+    const sync = () => glc.readPixels(0, 0, 1, 1, glc.RGBA, glc.UNSIGNED_BYTE, px);
+    renderer.render(scene, camera);
+    sync();
+    let t0 = performance.now();
+    renderer.render(scene, camera);
+    sync();
+    const one = performance.now() - t0;
+    const n = Math.max(3, Math.min(20, Math.round(400 / Math.max(one, 1))));
+    t0 = performance.now();
+    for (let i = 0; i < n; i++) renderer.render(scene, camera);
+    sync();
+    return (performance.now() - t0) / n;
+  };
+  let perfMs = measure();
+  if (perfMs > 20 && renderer.getPixelRatio() > dprMin) {
+    renderer.setPixelRatio(dprMin);
+    perfMs = measure();
+  }
+  renderer.render(scene, camera);
+  const perf = { ms: perfMs, black: darkShare() > 0.25 };
 
   const gl = renderer.getContext();
   const LITE: Record<string, string> = { props: 'props-m.webp', kbd: 'kbd-m.webp', lpt: 'lpt-m.webp', lmp: 'lmp-m.webp', crt: 'crt-m.webp' };
@@ -1097,7 +1227,10 @@ export async function createDesk(o: DeskOptions): Promise<DeskHandle> {
   const recover = () => {
     try {
       const n = Number(sessionStorage.getItem('desk-recover') ?? '0');
-      if (Date.now() - n < 60000) return;
+      if (Date.now() - n < 60000) {
+        o.onFail?.();
+        return;
+      }
       sessionStorage.setItem('desk-recover', String(Date.now()));
     } catch {}
     location.reload();
@@ -1286,5 +1419,5 @@ export async function createDesk(o: DeskOptions): Promise<DeskHandle> {
     step: proj.step,
     progress: proj.progress,
   };
-  return { go, intro, stage, enter, zoom, reset, current: () => current, busy: () => moving, board: boardApi, projects: projectsApi };
+  return { go, intro, stage, enter, zoom, reset, current: () => current, busy: () => moving, board: boardApi, projects: projectsApi, perf };
 }

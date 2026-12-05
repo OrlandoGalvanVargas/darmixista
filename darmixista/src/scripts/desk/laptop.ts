@@ -1,5 +1,6 @@
 import { v } from './v';
 import * as THREE from 'three';
+import { srgb } from './color';
 
 const FIRE = { x: 0.614, base: 0.77, tip: 0.56 };
 
@@ -41,7 +42,7 @@ const FRAG = `
     float n1 = fbm(q);
     float n2 = fbm(q + vec2(5.2, 1.3));
     vec2 off = vec2((n1 - 0.5) * 0.007, (n2 - 0.5) * 0.006 + 0.003 * rise) * amt;
-    vec4 fcol = texture2D(map, fuv + off);
+    vec4 fcol = dxIn(texture2D(map, fuv + off));
     float flick = fbm(vec2(uTime * 2.4, 0.5)) * 0.7 + fn(vec2(uTime * 9.0, 2.0)) * 0.3;
     fcol.rgb *= 1.0 + mk.g * (flick - 0.5) * 0.32 + amt * (n1 - 0.45) * 0.4;
     if (abs(fuv.x - ${FIRE.x.toFixed(3)}) < 0.13 && fuv.y > 0.25 && fuv.y < 0.74) {
@@ -67,7 +68,7 @@ const FRAG = `
     col = mix(col, vc / 0.95, e);
   }
   if (lpShow > 0.0005) {
-    vec4 ic = texture2D(lpInfo, fuv);
+    vec4 ic = dxIn(texture2D(lpInfo, fuv));
     col = mix(col, ic.rgb / 0.95, ic.a * lpShow);
   }
   diffuseColor *= vec4(col, alpha);
@@ -91,10 +92,10 @@ export function createLaptopPhoto(base: string, maxAniso: number, small: boolean
     return t;
   };
   const blank = pixel(8, 8, 8);
-  blank.colorSpace = THREE.SRGBColorSpace;
+  srgb(blank);
   const noMask = pixel(0, 0, 0);
   const black = pixel(0, 0, 0);
-  black.colorSpace = THREE.SRGBColorSpace;
+  srgb(black);
   const clear = pixel(0, 0, 0, 0);
   const uTime = { value: 0 };
   const fmask = { value: noMask as THREE.Texture };
@@ -122,7 +123,7 @@ export function createLaptopPhoto(base: string, maxAniso: number, small: boolean
   let ready = false;
   let shownAt = 0;
   loader.load(v(`${base}fire${small ? '-m' : ''}.webp`), (t) => {
-    t.colorSpace = THREE.SRGBColorSpace;
+    srgb(t);
     t.flipY = false;
     t.anisotropy = maxAniso;
     warm(t);

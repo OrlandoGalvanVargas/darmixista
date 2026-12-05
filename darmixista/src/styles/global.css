@@ -269,9 +269,6 @@
   height: 24px;
   overflow: visible;
 }
-.desk-brand svg {
-  transition: transform 0.6s var(--ease-zen);
-}
 .desk-brand-word {
   display: inline-flex;
 }
@@ -295,40 +292,11 @@
   transform: translateY(105%);
   color: #fff;
 }
-.desk-brand .logo-green {
-  stroke-dasharray: 1;
-  stroke-dashoffset: 0;
-}
-.desk-brand.is-pulse svg {
-  animation: brand-pulse 0.6s var(--ease-zen);
-}
-.desk-brand.is-pulse .logo-green {
-  animation: brand-x 0.7s var(--ease-zen);
-}
 .desk-brand.is-pulse .desk-brand-ch::before {
   animation: brand-roll-a 0.7s var(--ease-zen) var(--d) both;
 }
 .desk-brand.is-pulse .desk-brand-ch::after {
   animation: brand-roll-b 0.7s var(--ease-zen) var(--d) both;
-}
-@keyframes brand-x {
-  from {
-    stroke-dashoffset: 1;
-  }
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-@keyframes brand-pulse {
-  0% {
-    transform: scale(1);
-  }
-  35% {
-    transform: scale(0.82) rotate(-10deg);
-  }
-  100% {
-    transform: scale(1);
-  }
 }
 @keyframes brand-roll-a {
   0% {
@@ -1379,8 +1347,8 @@
   transition: opacity 0.5s ease;
 }
 .desk-lamp-fan {
-  transform-box: fill-box;
-  transform-origin: 50% 50%;
+  transform-box: view-box;
+  transform-origin: 60px 134px;
   animation: lamp-fan 1.4s linear infinite;
 }
 .desk.is-loaded .desk-lamp-halo {
@@ -1452,6 +1420,138 @@
   opacity: 1;
   visibility: visible;
   transform: none;
+}
+.desk-gate-sub {
+  margin-top: 14px;
+  max-width: 40ch;
+  font-size: 15px;
+  line-height: 1.55;
+  color: #a1a1aa;
+  text-wrap: balance;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(10px);
+  transition:
+    opacity 0.6s ease 0.08s,
+    transform 0.7s var(--ease-zen) 0.08s,
+    visibility 0.6s 0.08s;
+}
+.desk.is-loaded .desk-gate-sub {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+}
+.desk-gate-lite {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+.desk-gate-sub[hidden],
+.desk-gate-lite[hidden] {
+  display: none;
+}
+.desk-gate-btn.desk-gate-alt {
+  margin-top: 18px;
+  height: auto;
+  padding: 10px 4px;
+  border-radius: 0;
+  border-bottom: 1px solid #3a3d3b;
+  background: none;
+  color: #d4d4d8;
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  box-shadow: none;
+}
+.desk-gate-btn.desk-gate-alt:hover,
+.desk-gate-btn.desk-gate-alt:focus-visible {
+  color: #fff;
+  border-bottom-color: #6b706c;
+  box-shadow: none;
+}
+.desk-slow {
+  position: absolute;
+  bottom: 28px;
+  left: var(--pad);
+  z-index: 35;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  padding: 8px 8px 8px 18px;
+  border: 1px solid var(--color-line);
+  border-radius: 14px;
+  background: rgb(14 17 15 / 0.92);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  color: var(--color-fg);
+  font-size: 14px;
+  opacity: 0;
+  transform: translateY(8px);
+  transition:
+    opacity 0.35s ease,
+    transform 0.45s var(--ease-zen);
+}
+.desk-slow.is-on {
+  opacity: 1;
+  transform: none;
+}
+.desk-slow[hidden] {
+  display: none;
+}
+.desk-slow a {
+  padding: 9px 14px;
+  border-radius: 10px;
+  background: #f4f2ee;
+  color: #0b0b0c;
+  font-weight: 600;
+  white-space: nowrap;
+  text-decoration: none;
+}
+.desk-slow button {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--color-muted);
+}
+.desk-slow button:hover {
+  color: var(--color-fg);
+}
+.desk-slow svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+@media (max-width: 640px) {
+  .desk-slow {
+    top: 76px;
+    bottom: auto;
+    left: 12px;
+    flex-wrap: wrap;
+    gap: 10px;
+    width: calc(100vw - 24px);
+    padding: 14px 10px 10px 16px;
+  }
+  .desk-slow p {
+    flex: 1 1 calc(100% - 50px);
+  }
+  .desk-slow button {
+    order: 2;
+  }
+  .desk-slow a {
+    order: 3;
+    flex: 1 1 100%;
+    text-align: center;
+  }
 }
 @media (min-width: 768px) {
   .desk-gate-lead {
